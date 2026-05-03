@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Курс: Генерация и ретушь изображений нейросетями</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-start: #0a0a1a;
+      --bg-end: #020210;
+      --text-main: #eaf1ff;
+      --text-muted: #a7b4d7;
+      --neon-violet: #8b5cf6;
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f472b6;
+      --neon-magenta: #ec4899;
+      --glass-bg: rgba(16, 18, 40, 0.5);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --container: 1200px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      min-height: 100vh;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.18), transparent 36%),
+        radial-gradient(circle at 85% 22%, rgba(34, 211, 238, 0.18), transparent 34%),
+        radial-gradient(circle at 60% 80%, rgba(236, 72, 153, 0.16), transparent 38%),
+        linear-gradient(160deg, var(--bg-start), var(--bg-end));
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(168, 191, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(168, 191, 255, 0.06) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 38%, transparent 100%);
+      opacity: 0.2;
+      z-index: -2;
+    }
+
+    .page-wrap {
+      width: min(var(--container), calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.2rem 0 1.2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      padding: 2.5rem 2rem;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.28), inset 0 0 35px rgba(34, 211, 238, 0.08);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      top: -80px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.28), transparent 70%);
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+      margin-bottom: 0.8rem;
+    }
+
+    .hero p {
+      max-width: 760px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      font-size: 1.03rem;
+    }
+
+    section {
+      margin-bottom: 2rem;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 1rem;
+      text-shadow: 0 0 12px rgba(244, 114, 182, 0.32);
+    }
+
+    .card-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .course-card {
+      position: relative;
+      border-radius: 20px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background:
+        linear-gradient(var(--glass-bg), var(--glass-bg)) padding-box,
+        linear-gradient(130deg, rgba(139, 92, 246, 0.88), rgba(34, 211, 238, 0.8), rgba(236, 72, 153, 0.82)) border-box;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      padding: 1rem;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.28s ease, box-shadow 0.28s ease, filter 0.28s ease;
+    }
+
+    .course-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      box-shadow: 0 0 16px rgba(236, 72, 153, 0.55), 0 0 26px rgba(34, 211, 238, 0.45);
+      filter: saturate(1.12);
+    }
+
+    .course-card:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .course-card h3 {
+      font-size: 1.03rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      text-shadow: 0 0 11px rgba(34, 211, 238, 0.25);
+    }
+
+    .course-card p {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .badge {
+      margin-top: 0.9rem;
+      width: fit-content;
+      padding: 0.35rem 0.58rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #e6f6ff;
+      background: linear-gradient(120deg, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.34));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .card-action-btn {
+      margin-top: 0.9rem;
+      width: fit-content;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: linear-gradient(120deg, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.34));
+      color: #e6f6ff;
+      border-radius: 999px;
+      padding: 0.42rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .card-action-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.32);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(2, 2, 16, 0.75);
+      backdrop-filter: blur(7px);
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal {
+      width: min(680px, 100%);
+      border-radius: 22px;
+      padding: 1.35rem 1.2rem 1.2rem;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)) padding-box,
+        linear-gradient(125deg, rgba(139, 92, 246, 0.9), rgba(34, 211, 238, 0.85), rgba(236, 72, 153, 0.9)) border-box;
+      border: 1px solid transparent;
+      box-shadow: 0 0 32px rgba(139, 92, 246, 0.5);
+      backdrop-filter: blur(20px);
+      animation: popIn 0.3s ease;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 0.7rem;
+      top: 0.7rem;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 1.35rem;
+      cursor: pointer;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      transform: rotate(90deg);
+    }
+
+    .modal h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.8rem;
+      text-shadow: 0 0 14px rgba(139, 92, 246, 0.42);
+      padding-right: 1.5rem;
+    }
+
+    .modal .modal-description {
+      color: #c8d4f3;
+      line-height: 1.65;
+      margin-bottom: 1rem;
+      white-space: pre-line;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .glow-btn {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: linear-gradient(130deg, rgba(139, 92, 246, 0.52), rgba(34, 211, 238, 0.42));
+      color: #ecf7ff;
+      border-radius: 12px;
+      padding: 0.63rem 0.98rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+    }
+
+    .glow-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.45), 0 0 20px rgba(34, 211, 238, 0.35);
+    }
+
+    .glow-btn:active {
+      transform: translateY(0) scale(0.97);
+      box-shadow: 0 0 9px rgba(34, 211, 238, 0.33);
+    }
+
+    footer {
+      margin-top: 2.1rem;
+      text-align: center;
+      color: #9aa8ce;
+      padding: 1rem 0 1.6rem;
+      font-size: 0.88rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from {
+        transform: translateY(12px) scale(0.96);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 1140px) {
+      .card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        padding: 2rem 1.3rem;
+      }
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page-wrap {
+        width: min(var(--container), calc(100% - 1.2rem));
+        padding-top: 1.2rem;
+      }
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal {
+        padding: 1.15rem 1rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="hero">
+      <h1>Генерация и ретушь изображений нейросетями</h1>
+      <p>
+        Курс по современным AI-инструментам для создания, улучшения и художественной ретуши изображений.
+      </p>
+    </header>
+
+    <main>
+      <section>
+        <h2 class="section-title">Лекции</h2>
+        <div class="card-grid" id="lecturesGrid"></div>
+      </section>
+
+      <section>
+        <h2 class="section-title">Практики</h2>
+        <div class="card-grid" id="practicesGrid"></div>
+      </section>
+    </main>
+
+    <footer id="footerYear"></footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Закрыть окно">&times;</button>
+      <h2 id="modalTitle"></h2>
+      <p class="modal-description" id="modalDescription"></p>
+      <div class="btn-row" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="lectureBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lectureViewerTitle" style="width:min(1100px,100%);">
+      <button class="modal-close" id="lectureClose" aria-label="Закрыть окно">&times;</button>
+      <h2 id="lectureViewerTitle">Просмотр лекции</h2>
+      <p class="modal-description" style="margin-bottom:0.7rem;">
+        Лекция открыта прямо на сайте. Если в вашем браузере предпросмотр недоступен, используйте кнопку ниже.
+      </p>
+      <div class="btn-row" style="margin-bottom:0.8rem;">
+        <a class="glow-btn" id="lectureOpenExternal" href="#" target="_blank" rel="noopener noreferrer">Открыть в новой вкладке</a>
+        <a class="glow-btn" id="lectureOpenPractice" href="#" target="_blank" rel="noopener noreferrer">Перейти к практике</a>
+      </div>
+      <iframe id="lectureFrame" title="Лекция" style="width:100%;height:min(70vh,700px);border:1px solid rgba(255,255,255,0.22);border-radius:12px;background:#0c1025;"></iframe>
+    </div>
+  </div>
+
+  <script>
+    // Конфиг курса: замените URL на ваши файлы или внешние ссылки.
+    // Можно использовать как абсолютные URL (https://...), так и относительные пути (lectures/... и practices/...).
+    const courseData = {
+      lectures: [
+        { id: 1, title: "Лекция 1: Генерация изображений. Основы работы с промтами", desc: "Цель лекции: Сформировать у слушателей понимание принципов работы генеративных нейросетей, предоставить обзор доступных на территории Российской Федерации сервисов для генерации изображений и обучить базовым правилам составления текстовых описаний (промтов).", lectureUrl: "Лекция 1.pdf" },
+        { id: 2, title: "Лекция 2. Работа со стилями, референсами и апскейл", desc: "Цель лекции: Сформировать у слушателей понимание категорий визуальных стилей, доступных для использования в генеративных нейросетях, обучить работе с референсами для контроля стилистики и композиции, а также освоить методы увеличения разрешения сгенерированных изображений.", lectureUrl: "Лекция 2.pdf" },
+        { id: 3, title: "Лекция 3. Базовые техники ретуши: удаление объектов и шумов", desc: "Цель лекции: Сформировать у слушателей понимание типичных артефактов, возникающих при генерации изображений, обучить методам их выявления и устранения с использованием специализированных ИИ-инструментов, доступных на территории Российской Федерации, а также освоить техники удаления фона, объектов и шумов.", lectureUrl: "Лекция 3.pdf" },
+        { id: 4, title: "Лекция 4. Анимация и оживление фотографий ", desc: "Цель лекции: Сформировать у слушателей понимание технологий анимации статичных изображений, дать обзор доступных на территории Российской Федерации инструментов для оживления фотографий, а также обучить практическим приемам создания анимированных портретов и видеороликов на основе изображений.", lectureUrl: "Лекция 4.pdf" },
+        { id: 5, title: "Лекция 5. Редактирование существующих изображений (Inpainting и Outpainting)", desc: "Цель лекции: Сформировать у слушателей понимание технологий локального редактирования изображений с помощью нейросетей, обучить методам замены объектов (Inpainting) и расширения границ изображения (Outpainting), а также освоить инструменты для контролируемого изменения содержимого выделенных областей.", lectureUrl: "Лекция 5.pdf" },
+        { id: 6, title: "Лекция 6. Нейросети для дизайна интерфейсов и веб-дизайна", desc: "Цель лекции: Сформировать у слушателей понимание возможностей использования генеративных нейросетей для создания прототипов интерфейсов, генерации UI-элементов (иконок, кнопок, фонов), а также для редизайна существующих интерфейсов. Слушатели освоят практические навыки применения нейросетей в задачах, связанных с разработкой веб- и мобильных приложений.", lectureUrl: "Лекция 6.pdf" },
+        { id: 7, title: "Лекция 7.  Финальный проект — создание комикса с помощью нейросетей (Часть 1: Планирование и подготовка)", desc: "Цель лекции: Сформировать у слушателей понимание полного цикла создания комикса с использованием нейросетей, освоить этапы разработки концепции, создания персонажей, раскадровки и подготовки материалов для массовой генерации. Данная лекция является первой частью двухэтапного финального проекта, объединяющего все навыки, полученные в курсе.", lectureUrl: "Лекция 7.pdf" },
+        { id: 8, title: "Лекция 8. Финальный проект — создание комикса с помощью нейросетей (Часть 2: Генерация и сборка)", desc: "Цель лекции: Сформировать у слушателей навыки массовой генерации панелей комикса, обеспечения консистентности персонажей, постобработки изображений, верстки страниц и подготовки финального продукта к публикации. Данная лекция является второй частью двухэтапного финального проекта.", lectureUrl: "Лекция 8.pdf" }
+      ],
+      practices: [
+        { id: 1, title: "Практика 1. Регистрация в сервисе и выполнение первых генераций" , fileUrl: "Практическая работа 1.pdf" },
+        { id: 2, title: "Практика 2. ГСтили, референсы и увеличение разрешения", fileUrl: "Практическая работа 2.pdf" },
+        { id: 3, title: "Практика 3. Ретушь сгенерированных изображений", fileUrl: "Практическая работа 3.pdf" },
+        { id: 4, title: "Практика 4. Анимация и оживление фотографий", fileUrl: "Практическая работа 4.pdf" },
+        { id: 5, title: "Практика 5. Редактирование изображений",  fileUrl: "Практическая работа 5.pdf" },
+        { id: 6, title: "Практика 6. Нейросети для дизайна интерфейсов", fileUrl: "Практическая работа 6.pdf" },
+        { id: 7, title: "Практика 7. Планирование и подготовка комикса",  fileUrl: "Практическая работа 7.pdf" },
+        { id: 8, title: "Практика 8. Генерация и сборка комикса", fileUrl: "Практическая работа 8.pdf" }
+      ]
+    };
+
+
+    const lecturesGrid = document.getElementById("lecturesGrid");
+    const practicesGrid = document.getElementById("practicesGrid");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDescription = document.getElementById("modalDescription");
+    const modalButtons = document.getElementById("modalButtons");
+    const modalClose = document.getElementById("modalClose");
+    const footerYear = document.getElementById("footerYear");
+    const lectureBackdrop = document.getElementById("lectureBackdrop");
+    const lectureClose = document.getElementById("lectureClose");
+    const lectureFrame = document.getElementById("lectureFrame");
+    const lectureViewerTitle = document.getElementById("lectureViewerTitle");
+    const lectureOpenExternal = document.getElementById("lectureOpenExternal");
+    const lectureOpenPractice = document.getElementById("lectureOpenPractice");
+
+    const createCard = (item, type) => {
+      const card = document.createElement("article");
+      card.className = "course-card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      const text = type === "lecture" ? item.desc : item.description;
+      const actionHtml = type === "lecture"
+        ? `<button class="card-action-btn" type="button">Полная лекция</button>`
+        : `<span class="badge">Практическое задание</span>`;
+      card.innerHTML = `<div><h3>${item.title}</h3><p>${text}</p></div>${actionHtml}`;
+      const open = () => {
+        if (type === "lecture") {
+          openLectureViewer(item);
+        } else {
+          openModal(item, type);
+        }
+      };
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+      if (type === "lecture") {
+        const lectureButton = card.querySelector(".card-action-btn");
+        lectureButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openLectureViewer(item);
+        });
+      }
+      return card;
+    };
+
+    const appendButton = (label, url) => {
+      const link = document.createElement("a");
+      link.className = "glow-btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label;
+      modalButtons.appendChild(link);
+    };
+
+    const openModal = (item, type) => {
+      modalTitle.textContent = item.title;
+      modalButtons.innerHTML = "";
+      if (type === "lecture") {
+        modalDescription.textContent = item.desc;
+        appendButton("Открыть полную лекцию", item.lectureUrl);
+      } else {
+        modalDescription.textContent = item.description;
+        appendButton("Открыть задание", item.fileUrl);
+      }
+      modalBackdrop.classList.add("open");
+      modalBackdrop.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    };
+
+    const closeModal = () => {
+      modalBackdrop.classList.remove("open");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    };
+
+    const openLectureViewer = (item) => {
+      lectureViewerTitle.textContent = item.title;
+      lectureFrame.src = item.lectureUrl;
+      lectureOpenExternal.href = item.lectureUrl;
+      const linkedPractice = courseData.practices.find((practice) => practice.id === item.id);
+      if (linkedPractice) {
+        lectureOpenPractice.href = linkedPractice.fileUrl;
+        lectureOpenPractice.style.display = "inline-flex";
+      } else {
+        lectureOpenPractice.href = "#";
+        lectureOpenPractice.style.display = "none";
+      }
+      lectureBackdrop.classList.add("open");
+      lectureBackdrop.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    };
+
+    const closeLectureViewer = () => {
+      lectureBackdrop.classList.remove("open");
+      lectureBackdrop.setAttribute("aria-hidden", "true");
+      lectureFrame.src = "about:blank";
+      document.body.style.overflow = "";
+    };
+
+    modalClose.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (event) => {
+      if (event.target === modalBackdrop) closeModal();
+    });
+    lectureClose.addEventListener("click", closeLectureViewer);
+    lectureBackdrop.addEventListener("click", (event) => {
+      if (event.target === lectureBackdrop) closeLectureViewer();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && modalBackdrop.classList.contains("open")) closeModal();
+      if (event.key === "Escape" && lectureBackdrop.classList.contains("open")) closeLectureViewer();
+    });
+
+    courseData.lectures.forEach((lecture) => lecturesGrid.appendChild(createCard(lecture, "lecture")));
+    courseData.practices.forEach((practice) => practicesGrid.appendChild(createCard(practice, "practice")));
+    footerYear.textContent = `© ${new Date().getFullYear()} AI Imaging Course`;
+  </script>
+</body>
+</html>
